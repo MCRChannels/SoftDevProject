@@ -47,15 +47,19 @@ async function bootstrap() {
         forbidNonWhitelisted: true,
     }));
     const config = new swagger_1.DocumentBuilder()
-        .setTitle('Pet Store API')
-        .setDescription('A simple and robust NestJS Pet Store API with OpenAPI documentation')
+        .setTitle('Accident Statistics API')
+        .setDescription('NestJS API คำนวณสถิติการเกิดอุบัติเหตุตามเทศกาล อ้างอิงจาก Database/is2019.xlsx')
         .setVersion('1.0')
+        .addTag('Accident Statistics', 'คำนวณและดึงสถิติอุบัติเหตุ/บาดเจ็บ/เสียชีวิต')
         .addTag('pets', 'Operations related to pets')
         .build();
     const document = swagger_1.SwaggerModule.createDocument(app, config);
     swagger_1.SwaggerModule.setup('docs', app, document);
     fs.writeFileSync(path.join(process.cwd(), 'openapi.json'), JSON.stringify(document, null, 2));
-    await app.listen(process.env.PORT ?? 3000);
+    const port = process.env.PORT ?? 3000;
+    await app.listen(port);
+    console.log(`🚀 Application is running on: http://localhost:${port}`);
+    console.log(`📚 Swagger UI Documentation is available at: http://localhost:${port}/docs`);
 }
 void bootstrap();
 //# sourceMappingURL=main.js.map
