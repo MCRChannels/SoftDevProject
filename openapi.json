@@ -357,7 +357,7 @@
           },
           "status": {
             "type": "string",
-            "description": "The availability status of the pet",
+            "description": "The availability status of the pet ing za",
             "enum": [
               "available",
               "pending",
