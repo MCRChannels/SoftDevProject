@@ -173,6 +173,72 @@
           }
         }
       }
+    },
+    "/accidents/injury-surveillance/analyze-risk-factors": {
+      "post": {
+        "tags": [
+          "Injury Surveillance Risk Analysis"
+        ],
+        "summary": "วิเคราะห์ปัจจัยเสี่ยงจากข้อมูลเฝ้าระวังการบาดเจ็บ (Injury Surveillance Risk Factor Analysis)",
+        "description": "รับเงื่อนไขการวิเคราะห์ปัจจัยเสี่ยงการเกิดอุบัติเหตุ โดยประมวลผลข้อมูล Demographic (sex, age, occu, occu_t), Temporal (adate, atime) และ Spatial/Location (aplace, aampur, apoint) จาก Dataset เฝ้าระวังการบาดเจ็บ (https://data.go.th/dataset/injury-surveillance)",
+        "operationId": "AccidentsController_analyzeInjurySurveillanceRisks",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeInjurySurveillanceRiskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "วิเคราะห์ปัจจัยเสี่ยงจากข้อมูลเฝ้าระวังการบาดเจ็บสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjurySurveillanceRiskAnalysisResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "กรอก Input ไม่ถูกต้อง (Validation Error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accidents/injury-surveillance/options": {
+      "get": {
+        "tags": [
+          "Injury Surveillance Risk Analysis"
+        ],
+        "summary": "ดึงรายการตัวเลือกสำหรับตัวกรองข้อมูลเฝ้าระวังการบาดเจ็บ",
+        "description": "ส่งคืนรายการตัวเลือกและรหัสสำหรับใช้ในการวิเคราะห์ ได้แก่ รายการกลุ่มอาชีพ (occu, occu_t), ประเภทสถานที่ (aplace), อำเภอ (aampur) และลักษณะจุดเกิดอุบัติเหตุ (apoint)",
+        "operationId": "AccidentsController_getInjurySurveillanceOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ดึงข้อมูลรายการตัวเลือกสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InjurySurveillanceOptionsResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "info": {
@@ -197,6 +263,10 @@
     {
       "name": "App",
       "description": "สถานะระบบ"
+    },
+    {
+      "name": "Injury Surveillance Risk Analysis",
+      "description": "วิเคราะห์และประมวลผลปัจจัยเสี่ยงการเกิดอุบัติเหตุ อ้างอิงจาก Dataset เฝ้าระวังการบาดเจ็บ (sex, age, occu, occu_t, adate, atime, aplace, aampur, apoint)"
     }
   ],
   "servers": [],
@@ -963,6 +1033,576 @@
           "statusCode",
           "message",
           "error"
+        ]
+      },
+      "AnalyzeInjurySurveillanceRiskDto": {
+        "type": "object",
+        "properties": {
+          "sex": {
+            "type": "string",
+            "description": "ตัวกรองเพศ sex จาก Dataset เฝ้าระวังการบาดเจ็บ (1=ชาย, 2=หญิง, all=ทั้งหมด)",
+            "example": "1"
+          },
+          "minAge": {
+            "type": "number",
+            "description": "อายุเริ่มต้นสำหรับกรองข้อมูล age",
+            "example": 15
+          },
+          "maxAge": {
+            "type": "number",
+            "description": "อายุสิ้นสุดสำหรับกรองข้อมูล age",
+            "example": 24
+          },
+          "occu": {
+            "type": "string",
+            "description": "ตัวกรองรหัสอาชีพ occu",
+            "example": "01"
+          },
+          "occu_t": {
+            "type": "string",
+            "description": "ตัวกรองชื่อกลุ่มอาชีพ occu_t (เช่น รับจ้าง, นักเรียน/นักศึกษา, เกษตรกร, ค้าขาย)",
+            "example": "รับจ้าง"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "วันที่เริ่มต้น adate (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "วันที่สิ้นสุด adate (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-12-31"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "เวลาเริ่มต้น atime (รูปแบบ HH:mm)",
+            "example": "18:00"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "เวลาสิ้นสุด atime (รูปแบบ HH:mm)",
+            "example": "23:59"
+          },
+          "aplace": {
+            "type": "string",
+            "description": "ตัวกรองประเภท/สถานที่เกิดเหตุ aplace (เช่น ถนนทางหลวง, ถนนในหมู่บ้าน, ทางแยก)",
+            "example": "ถนนทางหลวง"
+          },
+          "aampur": {
+            "type": "string",
+            "description": "ตัวกรองอำเภอที่เกิดเหตุ aampur",
+            "example": "เมือง"
+          },
+          "apoint": {
+            "type": "string",
+            "description": "ตัวกรองลักษณะจุดเกิดอุบัติเหตุ apoint (เช่น ทางตรง, ทางโค้ง, สี่แยก)",
+            "example": "ทางโค้ง"
+          },
+          "groupBy": {
+            "type": "array",
+            "description": "มิติข้อมูลที่ต้องการจัดกลุ่มและวิเคราะห์ความเสี่ยง (sex, age_group, occu_t, atime_range, aplace, aampur, apoint)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sex",
+                "age_group",
+                "occu_t",
+                "atime_range",
+                "aplace",
+                "aampur",
+                "apoint"
+              ]
+            },
+            "example": [
+              "sex",
+              "age_group",
+              "occu_t",
+              "apoint"
+            ]
+          }
+        }
+      },
+      "SexRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "sex": {
+            "type": "string",
+            "description": "ชื่อเพศ (ชาย / หญิง / ไม่ระบุ)",
+            "example": "ชาย"
+          },
+          "sexCode": {
+            "type": "string",
+            "description": "รหัสเพศ (sex)",
+            "example": "1"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 782
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 68.8
+          }
+        },
+        "required": [
+          "sex",
+          "sexCode",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "AgeGroupRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "ageGroup": {
+            "type": "string",
+            "description": "ช่วงอายุ (age)",
+            "example": "15-24 ปี"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 412
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 36.3
+          }
+        },
+        "required": [
+          "ageGroup",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "OccupationRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "occu": {
+            "type": "string",
+            "description": "รหัสอาชีพ (occu)",
+            "example": "01"
+          },
+          "occu_t": {
+            "type": "string",
+            "description": "ชื่อกลุ่มอาชีพ (occu_t)",
+            "example": "รับจ้าง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 350
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 30.8
+          }
+        },
+        "required": [
+          "occu_t",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "TimeRangeRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "timeRange": {
+            "type": "string",
+            "description": "ช่วงเวลาเกิดเหตุ (atime)",
+            "example": "18:00 - 24:00 น."
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 520
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 45.8
+          }
+        },
+        "required": [
+          "timeRange",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "PlaceRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "aplace": {
+            "type": "string",
+            "description": "สถานที่เกิดเหตุ (aplace)",
+            "example": "ถนนทางหลวง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 610
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 53.7
+          }
+        },
+        "required": [
+          "aplace",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "DistrictRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "aampur": {
+            "type": "string",
+            "description": "อำเภอที่เกิดเหตุ (aampur)",
+            "example": "เมือง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 240
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 21.1
+          }
+        },
+        "required": [
+          "aampur",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "AccidentPointRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "apoint": {
+            "type": "string",
+            "description": "ลักษณะจุดเกิดอุบัติเหตุ (apoint)",
+            "example": "ทางโค้ง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุ",
+            "example": 310
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 27.3
+          }
+        },
+        "required": [
+          "apoint",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "HighRiskProfileDto": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "description": "รหัสโปรไฟล์ความเสี่ยง",
+            "example": "PROFILE-01"
+          },
+          "description": {
+            "type": "string",
+            "description": "คำอธิบายโปรไฟล์ความเสี่ยงสูง",
+            "example": "กลุ่มเสี่ยงสูงสุด: เพศชาย อายุ 15-24 ปี อาชีพรับจ้าง เกิดเหตุช่วง 18:00-24:00 น. บริเวณทางโค้ง ถนนทางหลวง"
+          },
+          "sex": {
+            "type": "string",
+            "example": "ชาย"
+          },
+          "ageGroup": {
+            "type": "string",
+            "example": "15-24 ปี"
+          },
+          "occupation": {
+            "type": "string",
+            "example": "รับจ้าง"
+          },
+          "timeRange": {
+            "type": "string",
+            "example": "18:00 - 24:00 น."
+          },
+          "place": {
+            "type": "string",
+            "example": "ถนนทางหลวง"
+          },
+          "district": {
+            "type": "string",
+            "example": "เมือง"
+          },
+          "accidentPoint": {
+            "type": "string",
+            "example": "ทางโค้ง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสที่เข้าเงื่อนไข",
+            "example": 145
+          },
+          "riskScore": {
+            "type": "number",
+            "description": "คะแนนดัชนีความเสี่ยง (Risk Score)",
+            "example": 8.95
+          }
+        },
+        "required": [
+          "profileId",
+          "description",
+          "caseCount",
+          "riskScore"
+        ]
+      },
+      "InjurySurveillanceRiskBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "bySex": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามเพศ (sex)",
+            "items": {
+              "$ref": "#/components/schemas/SexRiskBreakdownDto"
+            }
+          },
+          "byAgeGroup": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามกลุ่มอายุ (age)",
+            "items": {
+              "$ref": "#/components/schemas/AgeGroupRiskBreakdownDto"
+            }
+          },
+          "byOccupation": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามอาชีพ (occu, occu_t)",
+            "items": {
+              "$ref": "#/components/schemas/OccupationRiskBreakdownDto"
+            }
+          },
+          "byTimeRange": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามช่วงเวลาเกิดเหตุ (atime)",
+            "items": {
+              "$ref": "#/components/schemas/TimeRangeRiskBreakdownDto"
+            }
+          },
+          "byPlace": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามสถานที่เกิดเหตุ (aplace)",
+            "items": {
+              "$ref": "#/components/schemas/PlaceRiskBreakdownDto"
+            }
+          },
+          "byDistrict": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามอำเภอ (aampur)",
+            "items": {
+              "$ref": "#/components/schemas/DistrictRiskBreakdownDto"
+            }
+          },
+          "byAccidentPoint": {
+            "type": "array",
+            "description": "สถิติจำนวนและสัดส่วนแยกตามลักษณะจุดเกิดอุบัติเหตุ (apoint)",
+            "items": {
+              "$ref": "#/components/schemas/AccidentPointRiskBreakdownDto"
+            }
+          }
+        }
+      },
+      "InjurySurveillanceAppliedFiltersDto": {
+        "type": "object",
+        "properties": {
+          "sex": {
+            "type": "string",
+            "example": "1"
+          },
+          "minAge": {
+            "type": "number",
+            "example": 15
+          },
+          "maxAge": {
+            "type": "number",
+            "example": 24
+          },
+          "occu": {
+            "type": "string",
+            "example": "01"
+          },
+          "occu_t": {
+            "type": "string",
+            "example": "รับจ้าง"
+          },
+          "startDate": {
+            "type": "string",
+            "example": "2019-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "example": "2019-12-31"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "18:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "23:59"
+          },
+          "aplace": {
+            "type": "string",
+            "example": "ถนนทางหลวง"
+          },
+          "aampur": {
+            "type": "string",
+            "example": "เมือง"
+          },
+          "apoint": {
+            "type": "string",
+            "example": "ทางโค้ง"
+          }
+        }
+      },
+      "InjurySurveillanceRiskAnalysisResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "วิเคราะห์ปัจจัยเสี่ยงจาก Dataset เฝ้าระวังการบาดเจ็บสำเร็จ"
+          },
+          "datasetSource": {
+            "type": "string",
+            "example": "https://data.go.th/dataset/injury-surveillance"
+          },
+          "totalCasesAnalyzed": {
+            "type": "number",
+            "example": 1136,
+            "description": "จำนวนเคสทั้งหมดที่วิเคราะห์ตามเงื่อนไข"
+          },
+          "appliedFilters": {
+            "$ref": "#/components/schemas/InjurySurveillanceAppliedFiltersDto"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/InjurySurveillanceRiskBreakdownDto"
+          },
+          "highRiskProfiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HighRiskProfileDto"
+            }
+          },
+          "summaryMessage": {
+            "type": "string",
+            "example": "จากการวิเคราะห์ข้อมูล Injury Surveillance พบว่ากลุ่มเสี่ยงหลักคือ เพศชาย (68.8%) ช่วงอายุ 15-24 ปี (36.3%) อาชีพรับจ้าง (30.8%) มักเกิดเหตุช่วงเวลา 18:00-24:00 น. บริเวณทางโค้ง ถนนทางหลวง"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "datasetSource",
+          "totalCasesAnalyzed",
+          "breakdown",
+          "highRiskProfiles",
+          "summaryMessage"
+        ]
+      },
+      "OccupationOptionDto": {
+        "type": "object",
+        "properties": {
+          "occu": {
+            "type": "string",
+            "example": "01",
+            "description": "รหัสอาชีพ"
+          },
+          "occu_t": {
+            "type": "string",
+            "example": "รับจ้าง",
+            "description": "ชื่อกลุ่มอาชีพ"
+          },
+          "count": {
+            "type": "number",
+            "example": 1250,
+            "description": "จำนวนเคสสะสมในระบบ"
+          }
+        },
+        "required": [
+          "occu_t",
+          "count"
+        ]
+      },
+      "InjurySurveillanceOptionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "occupations": {
+            "type": "array",
+            "description": "รายการอาชีพ (occu, occu_t)",
+            "items": {
+              "$ref": "#/components/schemas/OccupationOptionDto"
+            }
+          },
+          "places": {
+            "type": "array",
+            "description": "รายการสถานที่เกิดเหตุ (aplace)",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "ถนนทางหลวง",
+              "ถนนในหมู่บ้าน",
+              "ทางแยก"
+            ]
+          },
+          "districts": {
+            "type": "array",
+            "description": "รายการอำเภอ (aampur)",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "เมือง",
+              "บางพลี",
+              "ธัญบุรี"
+            ]
+          },
+          "accidentPoints": {
+            "type": "array",
+            "description": "รายการลักษณะจุดเกิดอุบัติเหตุ (apoint)",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "ทางตรง",
+              "ทางโค้ง",
+              "สี่แยก",
+              "ทางข้าม"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "occupations",
+          "places",
+          "districts",
+          "accidentPoints"
         ]
       }
     }
