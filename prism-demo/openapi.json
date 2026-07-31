@@ -239,6 +239,72 @@
           }
         }
       }
+    },
+    "/accidents/cause-factors/options": {
+      "get": {
+        "tags": [
+          "Accident Cause Factor Analysis"
+        ],
+        "summary": "ดึงรายการตัวเลือกสำหรับวิเคราะห์ปัจจัยการเกิดอุบัติเหตุ",
+        "description": "ส่งคืนรายการค่าเฉพาะที่มีอยู่จริงใน Dataset เฝ้าระวังการบาดเจ็บ (https://data.go.th/dataset/injury-surveillance) สำหรับฟิลด์ hdata (โรงพยาบาล/หน่วยงาน), hprov (จังหวัดของโรงพยาบาล), aplace (สถานที่เกิดเหตุ), injt_t (ประเภทการบาดเจ็บ), cause (สาเหตุของอุบัติเหตุ), staer (สถานะการรักษา/ผลลัพธ์) เพื่อให้ผู้ใช้เลือกเป็นตัวกรองก่อนส่งวิเคราะห์",
+        "operationId": "AccidentsController_getCauseFactorOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ดึงรายการตัวเลือกสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CauseFactorOptionsResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accidents/cause-factors/analyze": {
+      "post": {
+        "tags": [
+          "Accident Cause Factor Analysis"
+        ],
+        "summary": "วิเคราะห์ปัจจัยการเกิดอุบัติเหตุจาก Dataset เฝ้าระวังการบาดเจ็บ",
+        "description": "รับเงื่อนไขการวิเคราะห์ปัจจัยการเกิดอุบัติเหตุ อ้างอิงจาก Dataset เฝ้าระวังการบาดเจ็บ (https://data.go.th/dataset/injury-surveillance) โดยใช้ฟิลด์ hdata (โรงพยาบาล/หน่วยงานที่บันทึก), aplace (สถานที่เกิดเหตุ), hprov (จังหวัดของโรงพยาบาล), refer (สถานะการส่งต่อ), injt_t (ประเภทการบาดเจ็บ), cause (สาเหตุของอุบัติเหตุ), adata (วันที่บันทึกข้อมูล), staer (สถานะการรักษาและผลลัพธ์), fefer (จุดส่งต่อก่อนมาถึง) ระบบจะตรวจสอบ Input ดึงข้อมูลจาก Dataset ประมวลผลเชิงสถิติ (นับจำนวน, คำนวณสัดส่วน, จัดอันดับสาเหตุ) และส่งคืนผลการวิเคราะห์ปัจจัยการเกิดอุบัติเหตุพร้อม breakdown และ summary",
+        "operationId": "AccidentsController_analyzeCauseFactors",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeCauseFactorsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "วิเคราะห์ปัจจัยการเกิดอุบัติเหตุสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CauseFactorAnalysisResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "กรอก Input ไม่ถูกต้อง (Validation Error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "info": {
@@ -267,6 +333,10 @@
     {
       "name": "Injury Surveillance Risk Analysis",
       "description": "วิเคราะห์และประมวลผลปัจจัยเสี่ยงการเกิดอุบัติเหตุ อ้างอิงจาก Dataset เฝ้าระวังการบาดเจ็บ (sex, age, occu, occu_t, adate, atime, aplace, aampur, apoint)"
+    },
+    {
+      "name": "Accident Cause Factor Analysis",
+      "description": "วิเคราะห์ปัจจัยการเกิดอุบัติเหตุเชิงลึก อ้างอิงจาก Dataset เฝ้าระวังการบาดเจ็บ (hdata, aplace, hprov, refer, injt_t, cause, adata, staer, fefer)"
     }
   ],
   "servers": [],
@@ -1603,6 +1673,510 @@
           "places",
           "districts",
           "accidentPoints"
+        ]
+      },
+      "AnalyzeCauseFactorsDto": {
+        "type": "object",
+        "properties": {
+          "hdata": {
+            "type": "string",
+            "description": "ตัวกรองรหัส/ชื่อโรงพยาบาลหรือหน่วยงานที่บันทึกข้อมูล (hdata) จาก Dataset เฝ้าระวังการบาดเจ็บ",
+            "example": "รพ.สระบุรี"
+          },
+          "aplace": {
+            "type": "string",
+            "description": "ตัวกรองสถานที่เกิดเหตุ (aplace) เช่น ถนนทางหลวง, ถนนในหมู่บ้าน, ทางแยก, ลานจอดรถ",
+            "example": "ถนนทางหลวง"
+          },
+          "hprov": {
+            "type": "string",
+            "description": "ตัวกรองจังหวัดของโรงพยาบาล/หน่วยงานที่บันทึกข้อมูล (hprov)",
+            "example": "สระบุรี"
+          },
+          "refer": {
+            "type": "string",
+            "description": "ตัวกรองสถานะการส่งต่อ (refer): 0=ไม่ส่งต่อ, 1=ส่งต่อ, all=ทั้งหมด (หมายเหตุ: เพื่อความถูกต้องของสถิติ RTI ควรตัดเคสที่ refer=1 ออก)",
+            "enum": ["0", "1", "all"],
+            "example": "0"
+          },
+          "injt_t": {
+            "type": "string",
+            "description": "ตัวกรองประเภทการบาดเจ็บ (injt_t) เช่น บาดเจ็บ, เสียชีวิต, ไม่บาดเจ็บ",
+            "example": "บาดเจ็บ"
+          },
+          "cause": {
+            "type": "string",
+            "description": "ตัวกรองสาเหตุหลักของอุบัติเหตุ (cause) เช่น ขับรถเร็วเกินกำหนด, เมาสุรา, ฝ่าฝืนสัญญาณจราจร, หลับใน",
+            "example": "ขับรถเร็วเกินกำหนด"
+          },
+          "adata": {
+            "type": "string",
+            "description": "วันที่บันทึก/วันที่เกิดเหตุ (adata) สำหรับกรองตามช่วงเวลา (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-04-11"
+          },
+          "staer": {
+            "type": "string",
+            "description": "ตัวกรองสถานะการรักษาและผลลัพธ์ (staer) เช่น ผู้ป่วยนอก, ผู้ป่วยใน, เสียชีวิต, ส่งต่อ",
+            "example": "ผู้ป่วยใน"
+          },
+          "fefer": {
+            "type": "string",
+            "description": "ตัวกรองสถานที่/จุดส่งต่อก่อนมาถึงโรงพยาบาล (fefer) เช่น บ้าน, สถานีตำรวจ, รพ.สต., อื่นๆ",
+            "example": "บ้าน"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "วันที่เริ่มต้นของช่วงเวลาที่ต้องการวิเคราะห์ โดยอ้างอิงจากฟิลด์ adata (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "วันที่สิ้นสุดของช่วงเวลาที่ต้องการวิเคราะห์ โดยอ้างอิงจากฟิลด์ adata (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-12-31"
+          },
+          "groupBy": {
+            "type": "array",
+            "description": "มิติที่ต้องการจัดกลุ่มและวิเคราะห์ปัจจัย (cause, aplace, injt_t, staer, fefer, hprov, refer)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cause",
+                "aplace",
+                "injt_t",
+                "staer",
+                "fefer",
+                "hprov",
+                "refer"
+              ]
+            },
+            "example": ["cause", "aplace", "injt_t"]
+          },
+          "excludeReferred": {
+            "type": "boolean",
+            "description": "ตัดเคสที่ถูกส่งต่อ (refer=1) ออกจากการวิเคราะห์ เพื่อความถูกต้องของสถิติ RTI (ตามแนวทาง Dataset)",
+            "example": true,
+            "default": false
+          },
+          "topN": {
+            "type": "number",
+            "description": "จำนวนอันดับสูงสุดที่ต้องการแสดงผลในแต่ละมิติ (ค่าเริ่มต้น: 10)",
+            "example": 10,
+            "default": 10
+          }
+        }
+      },
+      "CauseBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string",
+            "description": "สาเหตุของอุบัติเหตุ (cause)",
+            "example": "ขับรถเร็วเกินกำหนด"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสที่มีสาเหตุนี้",
+            "example": 420
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%) เทียบกับเคสทั้งหมดที่วิเคราะห์",
+            "example": 37.0
+          },
+          "fatalityCount": {
+            "type": "number",
+            "description": "จำนวนเคสที่เสียชีวิตจากสาเหตุนี้",
+            "example": 45
+          },
+          "fatalityRate": {
+            "type": "number",
+            "description": "อัตราการเสียชีวิต (%) ของสาเหตุนี้",
+            "example": 10.71
+          },
+          "rank": {
+            "type": "number",
+            "description": "อันดับของสาเหตุ (เรียงจากมากไปน้อยตามจำนวนเคส)",
+            "example": 1
+          }
+        },
+        "required": ["cause", "caseCount", "percentage", "rank"]
+      },
+      "PlaceBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "aplace": {
+            "type": "string",
+            "description": "สถานที่เกิดเหตุ (aplace)",
+            "example": "ถนนทางหลวง"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสที่เกิดขึ้น ณ สถานที่นี้",
+            "example": 610
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 53.7
+          },
+          "topCause": {
+            "type": "string",
+            "description": "สาเหตุหลัก (cause) ที่พบมากที่สุด ณ สถานที่นี้",
+            "example": "ขับรถเร็วเกินกำหนด"
+          },
+          "rank": {
+            "type": "number",
+            "description": "อันดับของสถานที่ (เรียงจากมากไปน้อยตามจำนวนเคส)",
+            "example": 1
+          }
+        },
+        "required": ["aplace", "caseCount", "percentage", "rank"]
+      },
+      "InjuryTypeBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "injt_t": {
+            "type": "string",
+            "description": "ประเภทการบาดเจ็บ (injt_t)",
+            "example": "บาดเจ็บ"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคส",
+            "example": 980
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 86.3
+          }
+        },
+        "required": ["injt_t", "caseCount", "percentage"]
+      },
+      "TreatmentOutcomeBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "staer": {
+            "type": "string",
+            "description": "สถานะการรักษาและผลลัพธ์ (staer)",
+            "example": "ผู้ป่วยใน"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคส",
+            "example": 540
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 47.5
+          }
+        },
+        "required": ["staer", "caseCount", "percentage"]
+      },
+      "ReferralSourceBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "fefer": {
+            "type": "string",
+            "description": "สถานที่/จุดส่งต่อก่อนมาถึงโรงพยาบาล (fefer)",
+            "example": "บ้าน"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคส",
+            "example": 310
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 27.3
+          }
+        },
+        "required": ["fefer", "caseCount", "percentage"]
+      },
+      "HospitalProvinceBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "hprov": {
+            "type": "string",
+            "description": "จังหวัดของโรงพยาบาล/หน่วยงานที่บันทึกข้อมูล (hprov)",
+            "example": "สระบุรี"
+          },
+          "hdata": {
+            "type": "string",
+            "description": "ชื่อโรงพยาบาล/หน่วยงานที่บันทึกข้อมูล (hdata)",
+            "example": "รพ.สระบุรี"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสที่บันทึกจากโรงพยาบาล/จังหวัดนี้",
+            "example": 185
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 16.3
+          }
+        },
+        "required": ["hprov", "caseCount", "percentage"]
+      },
+      "ReferStatusBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "refer": {
+            "type": "string",
+            "description": "สถานะการส่งต่อ (refer): 0=ไม่ส่งต่อ, 1=ส่งต่อ",
+            "example": "0"
+          },
+          "referLabel": {
+            "type": "string",
+            "description": "ชื่อแสดงสถานะการส่งต่อ",
+            "example": "ไม่ส่งต่อ"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคส",
+            "example": 850
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละ (%)",
+            "example": 74.8
+          }
+        },
+        "required": ["refer", "referLabel", "caseCount", "percentage"]
+      },
+      "CauseFactorBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "byCause": {
+            "type": "array",
+            "description": "การแจกแจงตามสาเหตุของอุบัติเหตุ (cause) เรียงลำดับจากมากไปน้อย",
+            "items": {
+              "$ref": "#/components/schemas/CauseBreakdownItemDto"
+            }
+          },
+          "byPlace": {
+            "type": "array",
+            "description": "การแจกแจงตามสถานที่เกิดเหตุ (aplace) เรียงลำดับจากมากไปน้อย",
+            "items": {
+              "$ref": "#/components/schemas/PlaceBreakdownItemDto"
+            }
+          },
+          "byInjuryType": {
+            "type": "array",
+            "description": "การแจกแจงตามประเภทการบาดเจ็บ (injt_t)",
+            "items": {
+              "$ref": "#/components/schemas/InjuryTypeBreakdownItemDto"
+            }
+          },
+          "byTreatmentOutcome": {
+            "type": "array",
+            "description": "การแจกแจงตามสถานะการรักษาและผลลัพธ์ (staer)",
+            "items": {
+              "$ref": "#/components/schemas/TreatmentOutcomeBreakdownItemDto"
+            }
+          },
+          "byReferralSource": {
+            "type": "array",
+            "description": "การแจกแจงตามจุดส่งต่อก่อนมาถึงโรงพยาบาล (fefer)",
+            "items": {
+              "$ref": "#/components/schemas/ReferralSourceBreakdownItemDto"
+            }
+          },
+          "byHospitalProvince": {
+            "type": "array",
+            "description": "การแจกแจงตามจังหวัดและโรงพยาบาลที่บันทึกข้อมูล (hdata, hprov)",
+            "items": {
+              "$ref": "#/components/schemas/HospitalProvinceBreakdownItemDto"
+            }
+          },
+          "byReferStatus": {
+            "type": "array",
+            "description": "การแจกแจงตามสถานะการส่งต่อ (refer)",
+            "items": {
+              "$ref": "#/components/schemas/ReferStatusBreakdownItemDto"
+            }
+          }
+        }
+      },
+      "CauseFactorAppliedFiltersDto": {
+        "type": "object",
+        "properties": {
+          "hdata": { "type": "string", "example": "รพ.สระบุรี" },
+          "aplace": { "type": "string", "example": "ถนนทางหลวง" },
+          "hprov": { "type": "string", "example": "สระบุรี" },
+          "refer": { "type": "string", "example": "0" },
+          "injt_t": { "type": "string", "example": "บาดเจ็บ" },
+          "cause": { "type": "string", "example": "ขับรถเร็วเกินกำหนด" },
+          "adata": { "type": "string", "example": "2019-04-11" },
+          "staer": { "type": "string", "example": "ผู้ป่วยใน" },
+          "fefer": { "type": "string", "example": "บ้าน" },
+          "startDate": { "type": "string", "example": "2019-01-01" },
+          "endDate": { "type": "string", "example": "2019-12-31" },
+          "excludeReferred": { "type": "boolean", "example": false },
+          "topN": { "type": "number", "example": 10 }
+        }
+      },
+      "CauseFactorSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalCasesAnalyzed": {
+            "type": "number",
+            "description": "จำนวนเคสทั้งหมดที่วิเคราะห์ (หลังกรองตามเงื่อนไข)",
+            "example": 1136
+          },
+          "excludedReferredCases": {
+            "type": "number",
+            "description": "จำนวนเคสที่ถูกตัดออก เนื่องจากถูกส่งต่อ (refer=1) เมื่อ excludeReferred=true",
+            "example": 128
+          },
+          "topCause": {
+            "type": "string",
+            "description": "สาเหตุหลักที่พบมากที่สุด (cause)",
+            "example": "ขับรถเร็วเกินกำหนด"
+          },
+          "topPlace": {
+            "type": "string",
+            "description": "สถานที่เกิดเหตุที่พบมากที่สุด (aplace)",
+            "example": "ถนนทางหลวง"
+          },
+          "topInjuryType": {
+            "type": "string",
+            "description": "ประเภทการบาดเจ็บที่พบมากที่สุด (injt_t)",
+            "example": "บาดเจ็บ"
+          },
+          "topTreatmentOutcome": {
+            "type": "string",
+            "description": "สถานะการรักษาที่พบมากที่สุด (staer)",
+            "example": "ผู้ป่วยใน"
+          },
+          "overallFatalityRate": {
+            "type": "number",
+            "description": "อัตราการเสียชีวิตโดยรวม (%)",
+            "example": 8.2
+          }
+        },
+        "required": [
+          "totalCasesAnalyzed",
+          "topCause",
+          "topPlace",
+          "topInjuryType",
+          "topTreatmentOutcome",
+          "overallFatalityRate"
+        ]
+      },
+      "CauseFactorAnalysisResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "วิเคราะห์ปัจจัยการเกิดอุบัติเหตุสำเร็จ วิเคราะห์ทั้งหมด 1,136 เคส"
+          },
+          "datasetSource": {
+            "type": "string",
+            "example": "https://data.go.th/dataset/injury-surveillance"
+          },
+          "appliedFilters": {
+            "$ref": "#/components/schemas/CauseFactorAppliedFiltersDto"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CauseFactorSummaryDto"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/CauseFactorBreakdownDto"
+          },
+          "summaryMessage": {
+            "type": "string",
+            "description": "ข้อความสรุปผลการวิเคราะห์ปัจจัยการเกิดอุบัติเหตุ",
+            "example": "จากการวิเคราะห์ข้อมูล Injury Surveillance จำนวน 1,136 เคส พบว่าสาเหตุหลักของอุบัติเหตุคือ ขับรถเร็วเกินกำหนด (37.0%) เกิดขึ้นมากที่สุดบน ถนนทางหลวง (53.7%) ประเภทการบาดเจ็บที่พบมากที่สุดคือ บาดเจ็บ (86.3%) และมีอัตราการเสียชีวิตโดยรวมอยู่ที่ 8.2%"
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "datasetSource",
+          "summary",
+          "breakdown",
+          "summaryMessage"
+        ]
+      },
+      "CauseFactorOptionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "causes": {
+            "type": "array",
+            "description": "รายการสาเหตุของอุบัติเหตุ (cause) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": [
+              "ขับรถเร็วเกินกำหนด",
+              "เมาสุรา",
+              "ฝ่าฝืนสัญญาณจราจร",
+              "หลับใน",
+              "ไม่ชำนาญเส้นทาง",
+              "ตัดหน้าระยะกระชั้นชิด"
+            ]
+          },
+          "places": {
+            "type": "array",
+            "description": "รายการสถานที่เกิดเหตุ (aplace) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": [
+              "ถนนทางหลวง",
+              "ถนนในหมู่บ้าน",
+              "ทางแยก",
+              "ลานจอดรถ"
+            ]
+          },
+          "injuryTypes": {
+            "type": "array",
+            "description": "รายการประเภทการบาดเจ็บ (injt_t) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": ["บาดเจ็บ", "เสียชีวิต", "ไม่บาดเจ็บ"]
+          },
+          "treatmentOutcomes": {
+            "type": "array",
+            "description": "รายการสถานะการรักษาและผลลัพธ์ (staer) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": ["ผู้ป่วยนอก", "ผู้ป่วยใน", "เสียชีวิต", "ส่งต่อ"]
+          },
+          "referralSources": {
+            "type": "array",
+            "description": "รายการจุดส่งต่อก่อนมาถึงโรงพยาบาล (fefer) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": ["บ้าน", "สถานีตำรวจ", "รพ.สต.", "อื่นๆ"]
+          },
+          "hospitals": {
+            "type": "array",
+            "description": "รายการโรงพยาบาล/หน่วยงานที่บันทึกข้อมูล (hdata) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": ["รพ.สระบุรี", "รพ.ชัยนาท", "รพ.อ่างทอง"]
+          },
+          "provinces": {
+            "type": "array",
+            "description": "รายการจังหวัดของโรงพยาบาล (hprov) ที่มีอยู่ใน Dataset",
+            "items": { "type": "string" },
+            "example": ["สระบุรี", "ชัยนาท", "อ่างทอง", "นครสวรรค์"]
+          }
+        },
+        "required": [
+          "success",
+          "causes",
+          "places",
+          "injuryTypes",
+          "treatmentOutcomes",
+          "referralSources",
+          "hospitals",
+          "provinces"
         ]
       }
     }
