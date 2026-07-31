@@ -3,7 +3,7 @@
   "paths": {
     "/accidents/calculate": {
       "post": {
-        "description": "รับข้อมูล เทศกาล, ปี, ช่วงวันที่ (ถ้ามี), และประเภทเคส เพื่อคำนวณยอดสรุปสถิติจาก Dataset ตามขั้นตอนใน Activity Diagram",
+        "description": "Input เทศกาล, ปี, ช่วงวันที่, และประเภทเคส เพื่อคำนวณยอดสรุปสถิติจาก Dataset ครับ",
         "operationId": "AccidentsController_calculateStats",
         "parameters": [],
         "requestBody": {
@@ -18,7 +18,7 @@
         },
         "responses": {
           "200": {
-            "description": "คำนวณและสรุปผลสถิติสำเร็จ",
+            "description": "คำนวณและสรุปผลสถิติสำเร็จแล้ว",
             "content": {
               "application/json": {
                 "schema": {
@@ -28,7 +28,7 @@
             }
           },
           "400": {
-            "description": "กรอก Input ไม่ถูกต้อง (Validation Error)"
+            "description": "กรอก Input ไม่ถูกต้อง"
           }
         },
         "summary": "คำนวณและดูสถิติการเกิดอุบัติเหตุ/บาดเจ็บ/เสียชีวิต ในช่วงเทศกาล",
