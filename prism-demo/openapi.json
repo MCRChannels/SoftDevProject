@@ -89,6 +89,90 @@
           "Black Spot Detection"
         ]
       }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "ตรวจสอบสถานะระบบ (Health Check)",
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ระบบทำงานปกติ"
+          }
+        }
+      }
+    },
+    "/accidents/risk-factors": {
+      "get": {
+        "tags": [
+          "Risk Analysis"
+        ],
+        "summary": "ดึงรายชื่อปัจจัยเสี่ยงที่รองรับในระบบ",
+        "description": "ส่งคืนรายการปัจจัยเสี่ยงทั้งหมด (เช่น risk1-5, กระท่อม, กัญชา, ยากล่อมประสาท, แอมเฟตามีน, ยาเสพติดอื่นๆ) เพื่อให้ผู้ใช้เลือกก่อนส่งวิเคราะห์",
+        "operationId": "AccidentsController_getRiskFactors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ดึงรายการปัจจัยเสี่ยงสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskFactorItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accidents/analyze-risks": {
+      "post": {
+        "tags": [
+          "Risk Analysis"
+        ],
+        "summary": "วิเคราะห์ปัจจัยเสี่ยงและเปรียบเทียบอัตราการเกิดอุบัติเหตุ",
+        "description": "รับปัจจัยเสี่ยงที่ผู้ใช้เลือก (risk1..risk5, kratom, cannabis, sedative_drug, amphetamine, drugs, risk2_etc/rish2_etc) พร้อมเงื่อนไขช่วงเวลา/เทศกาล ตรวจสอบความถูกต้องของ Input และดึงข้อมูลจาก Dataset IS เพื่อประมวลผล เปรียบเทียบความเสี่ยง และส่งคืนผลการวิเคราะห์",
+        "operationId": "AccidentsController_analyzeRiskFactors",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRiskFactorsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "วิเคราะห์ข้อมูลและเปรียบเทียบความเสี่ยงสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAnalysisResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "กรอก Input ไม่ถูกต้อง (Validation Error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "info": {
@@ -105,6 +189,14 @@
     {
       "name": "Black Spot Detection",
       "description": "ระบบวิเคราะห์และจัดอันดับจุดเสี่ยงอุบัติเหตุ"
+    },
+    {
+      "name": "Risk Analysis",
+      "description": "วิเคราะห์และเปรียบเทียบปัจจัยเสี่ยงที่ทำให้เกิดอุบัติเหตุ"
+    },
+    {
+      "name": "App",
+      "description": "สถานะระบบ"
     }
   ],
   "servers": [],
@@ -549,6 +641,328 @@
           "appliedFilters",
           "summary",
           "data"
+        ]
+      },
+      "RiskFactorItemDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "รหัสชื่อปัจจัยเสี่ยงใน Dataset",
+            "example": "kratom"
+          },
+          "label": {
+            "type": "string",
+            "description": "ชื่อภาษาไทยของปัจจัยเสี่ยง",
+            "example": "การใช้กระท่อม"
+          },
+          "category": {
+            "type": "string",
+            "description": "หมวดหมู่ปัจจัยเสี่ยง (สารเสพติด/ยา, พฤติกรรม, อื่นๆ)",
+            "example": "สารเสพติดและยา"
+          },
+          "description": {
+            "type": "string",
+            "description": "คำอธิบายเพิ่มเติมเกี่ยวกับปัจจัยเสี่ยง",
+            "example": "ผู้ขับขี่หรือผู้บาดเจ็บมีการใช้พืชกระท่อมก่อนหรือขณะเกิดอุบัติเหตุ"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "category"
+        ]
+      },
+      "AnalyzeRiskFactorsDto": {
+        "type": "object",
+        "properties": {
+          "selectedRiskFactors": {
+            "type": "array",
+            "description": "รายการปัจจัยเสี่ยงที่เลือกวิเคราะห์ (สามารถระบุ risk1, risk2, risk3, risk4, risk5, kratom, cannabis, sedative_drug, amphetamine, drugs, risk2_etc)",
+            "items": {
+              "type": "string",
+              "enum": [
+                "risk1",
+                "risk2",
+                "risk3",
+                "risk4",
+                "risk5",
+                "kratom",
+                "cannabis",
+                "sedative_drug",
+                "amphetamine",
+                "drugs",
+                "risk2_etc",
+                "rish2_etc"
+              ]
+            },
+            "example": [
+              "kratom",
+              "cannabis",
+              "amphetamine",
+              "risk1"
+            ]
+          },
+          "kratom": {
+            "type": "boolean",
+            "description": "ตัวกรองเจาะจง: มีการใช้กระท่อมหรือไม่ (true=ใช้, false=ไม่ใช้)",
+            "example": true
+          },
+          "cannabis": {
+            "type": "boolean",
+            "description": "ตัวกรองเจาะจง: มีการใช้กัญชาหรือไม่",
+            "example": false
+          },
+          "sedative_drug": {
+            "type": "boolean",
+            "description": "ตัวกรองเจาะจง: มีการใช้ยากล่อมประสาท/ยานอนหลับหรือไม่",
+            "example": false
+          },
+          "amphetamine": {
+            "type": "boolean",
+            "description": "ตัวกรองเจาะจง: มีการใช้แอมเฟตามีน/ยาบ้าหรือไม่",
+            "example": true
+          },
+          "drugs": {
+            "type": "boolean",
+            "description": "ตัวกรองเจาะจง: มีการใช้ยาหรือสารเสพติดอื่นๆ หรือไม่",
+            "example": false
+          },
+          "risk1": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยงหลัก 1 (เช่น ดื่มสุรา, ขับรถเร็ว)",
+            "example": "ดื่มสุรา"
+          },
+          "risk2": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยง 2",
+            "example": "ไม่สวมหมวกนิรภัย"
+          },
+          "risk3": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยง 3",
+            "example": "ไม่มีใบขับขี่"
+          },
+          "risk4": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยง 4",
+            "example": "หลับใน"
+          },
+          "risk5": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยง 5",
+            "example": "แซงในที่คับแคบ"
+          },
+          "risk2_etc": {
+            "type": "string",
+            "description": "ระบุรายละเอียดปัจจัยเสี่ยงอื่นๆ (risk2_etc)",
+            "example": "โทรศัพท์ขณะขับขี่"
+          },
+          "rish2_etc": {
+            "type": "string",
+            "description": "ระบุรายละเอียดปัจจัยเสี่ยงอื่นๆ (Alias / Spelling variance ของ risk2_etc)",
+            "example": "โทรศัพท์ขณะขับขี่"
+          },
+          "festival": {
+            "type": "string",
+            "description": "ชื่อเทศกาล (เช่น songkran, new_year, loy_krathong, all)",
+            "example": "songkran"
+          },
+          "year": {
+            "type": "number",
+            "description": "ปี ค.ศ. หรือ พ.ศ. ของข้อมูลสถิติ",
+            "example": 2019
+          },
+          "startDate": {
+            "type": "string",
+            "description": "วันที่เริ่มต้นในการวิเคราะห์ (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-04-11"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "วันที่สิ้นสุดในการวิเคราะห์ (รูปแบบ YYYY-MM-DD)",
+            "example": "2019-04-17"
+          },
+          "caseType": {
+            "type": "string",
+            "description": "ประเภทเคสอุบัติเหตุที่ต้องการวิเคราะห์",
+            "enum": [
+              "accident",
+              "injury",
+              "fatality",
+              "all"
+            ],
+            "example": "all"
+          }
+        },
+        "required": [
+          "selectedRiskFactors"
+        ]
+      },
+      "RiskFactorBreakdownItemDto": {
+        "type": "object",
+        "properties": {
+          "riskKey": {
+            "type": "string",
+            "description": "รหัสปัจจัยเสี่ยง",
+            "example": "kratom"
+          },
+          "riskName": {
+            "type": "string",
+            "description": "ชื่อปัจจัยเสี่ยง",
+            "example": "กระท่อม"
+          },
+          "caseCount": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุที่พบปัจจัยเสี่ยงนี้",
+            "example": 142
+          },
+          "percentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละของเคสที่พบปัจจัยเสี่ยงนี้ เทียบกับเคสทั้งหมดที่วิเคราะห์",
+            "example": 12.5
+          },
+          "fatalityRate": {
+            "type": "number",
+            "description": "อัตราการเสียชีวิตของผู้ที่มีปัจจัยเสี่ยงนี้ (%)",
+            "example": 8.4
+          }
+        },
+        "required": [
+          "riskKey",
+          "riskName",
+          "caseCount",
+          "percentage"
+        ]
+      },
+      "RiskComparisonDto": {
+        "type": "object",
+        "properties": {
+          "primaryRiskFactor": {
+            "type": "string",
+            "description": "ปัจจัยเสี่ยงหลักที่มีอัตราเกิดอุบัติเหตุสูงที่สุด",
+            "example": "risk1 (ดื่มสุรา)"
+          },
+          "substanceRelatedCases": {
+            "type": "number",
+            "description": "จำนวนเคสที่เกี่ยวข้องกับสารเสพติด/ยา (kratom, cannabis, sedative_drug, amphetamine, drugs)",
+            "example": 285
+          },
+          "substanceRelatedPercentage": {
+            "type": "number",
+            "description": "สัดส่วนร้อยละของเคสที่เกี่ยวข้องกับสารเสพติด/ยา",
+            "example": 25.1
+          },
+          "oddsRatio": {
+            "type": "number",
+            "description": "อัตราส่วนเปรียบเทียบความเสี่ยง (Odds Ratio / Relative Risk)",
+            "example": 2.35
+          },
+          "riskRankings": {
+            "type": "array",
+            "description": "ลำดับปัจจัยเสี่ยงตามความรุนแรงหรือจำนวนเคส",
+            "items": {
+              "$ref": "#/components/schemas/RiskFactorBreakdownItemDto"
+            }
+          }
+        },
+        "required": [
+          "primaryRiskFactor",
+          "substanceRelatedCases",
+          "substanceRelatedPercentage",
+          "riskRankings"
+        ]
+      },
+      "RiskAnalysisResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "festival": {
+            "type": "string",
+            "description": "เทศกาลที่เลือกวิเคราะห์",
+            "example": "songkran"
+          },
+          "year": {
+            "type": "number",
+            "description": "ปีที่วิเคราะห์",
+            "example": 2019
+          },
+          "period": {
+            "type": "string",
+            "description": "ช่วงเวลาที่วิเคราะห์",
+            "example": "2019-04-11 ~ 2019-04-17"
+          },
+          "totalCasesAnalyzed": {
+            "type": "number",
+            "description": "จำนวนเคสอุบัติเหตุทั้งหมดที่นำมาวิเคราะห์",
+            "example": 1136
+          },
+          "breakdown": {
+            "type": "array",
+            "description": "ผลสรุปแยกตามปัจจัยเสี่ยงที่เลือก",
+            "items": {
+              "$ref": "#/components/schemas/RiskFactorBreakdownItemDto"
+            }
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/RiskComparisonDto"
+          },
+          "summaryMessage": {
+            "type": "string",
+            "description": "ข้อความสรุปผลการวิเคราะห์เปรียบเทียบความเสี่ยง",
+            "example": "จากการวิเคราะห์พบว่า ปัจจัยเสี่ยงหลักคือ ดื่มสุรา (risk1) และกลุ่มสารเสพติด (กระท่อม, กัญชา, ยาบ้า) เพิ่มความเสี่ยงเสียชีวิตถึง 2.35 เท่า"
+          }
+        },
+        "required": [
+          "success",
+          "festival",
+          "year",
+          "period",
+          "totalCasesAnalyzed",
+          "breakdown",
+          "comparison",
+          "summaryMessage"
+        ]
+      },
+      "BadRequestErrorDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400,
+            "description": "HTTP Status Code 400 Bad Request"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "selectedRiskFactors must contain at least one valid risk factor",
+              "startDate must be a valid ISO date string (YYYY-MM-DD)"
+            ],
+            "description": "ข้อความแจ้งรายละเอียดข้อผิดพลาดของ Input ที่ไม่ถูกต้อง"
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request",
+            "description": "ประเภทข้อผิดพลาด"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error"
         ]
       }
     }
