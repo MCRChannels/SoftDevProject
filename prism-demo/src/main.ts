@@ -25,6 +25,7 @@ async function bootstrap() {
     )
     .setVersion('1.0')
     .addTag('Accident Statistics', 'คำนวณและดึงสถิติอุบัติเหตุ/บาดเจ็บ/เสียชีวิต')
+    .addTag('Black Spot Detection', 'ระบบวิเคราะห์และจัดอันดับจุดเสี่ยงอุบัติเหตุ')
     .addTag('pets', 'Operations related to pets')
     .build();
 

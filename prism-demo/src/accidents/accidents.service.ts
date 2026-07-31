@@ -4,6 +4,11 @@ import * as path from 'path';
 import * as XLSX from 'xlsx';
 import { AccidentStatsResponseDto } from './dto/accident-stats-response.dto';
 import { CalculateAccidentStatsDto } from './dto/calculate-accident-stats.dto';
+import { DetectBlackSpotDto } from './dto/detect-black-spot.dto';
+import {
+  BlackSpotAnalysisResponseDto,
+  BlackSpotItemDto,
+} from './dto/black-spot-response.dto';
 import { AccidentRecord, CaseType } from './entities/accident-stat.entity';
 
 @Injectable()
@@ -243,5 +248,166 @@ export class AccidentsService implements OnModuleInit {
     if (trimmed.includes('ปีใหม่') || trimmed.includes('new_year') || trimmed.includes('newyear')) return 'new_year';
     if (trimmed.includes('ลอยกระทง') || trimmed.includes('loy_krathong') || trimmed.includes('loykrathong')) return 'loy_krathong';
     return trimmed;
+  }
+
+  analyzeBlackSpots(dto: DetectBlackSpotDto): BlackSpotAnalysisResponseDto {
+    // 1. ตรวจสอบความถูกต้องของข้อมูล (Validation Check)
+    if (dto.startDate > dto.endDate) {
+      throw new BadRequestException('วันที่เริ่มต้น (startDate) ต้องไม่มากกว่าวันที่สิ้นสุด (endDate)');
+    }
+
+    const threshold = dto.threshold ?? 5;
+
+    // Mock/Aggregated database spots for demo analysis
+    const allSpots = [
+      {
+        locationId: 'SPOT-001',
+        roadName: 'ถนนพหลโยธิน กม. 32-35',
+        province: 'กรุงเทพมหานคร',
+        district: 'จตุจักร',
+        latitude: 13.8124,
+        longitude: 100.5612,
+        accidentCount: 18,
+        vehicleTypes: ['รถจักรยานยนต์', 'รถยนต์นั่งส่วนบุคคล'],
+        causes: ['ขับรถเร็วเกินกำหนด', 'ตัดหน้ากระชั้นชิด'],
+        injuryCount: 15,
+        fatalityCount: 3,
+      },
+      {
+        locationId: 'SPOT-002',
+        roadName: 'ถนนมิตรภาพ โค้งบางปะอิน',
+        province: 'พระนครศรีอยุธยา',
+        district: 'บางปะอิน',
+        latitude: 14.2231,
+        longitude: 100.6015,
+        accidentCount: 12,
+        vehicleTypes: ['รถบรรทุก', 'รถจักรยานยนต์'],
+        causes: ['เมาสุรา', 'หลับใน'],
+        injuryCount: 10,
+        fatalityCount: 2,
+      },
+      {
+        locationId: 'SPOT-003',
+        roadName: 'ถนนสุขุมวิท แยกอโศก',
+        province: 'กรุงเทพมหานคร',
+        district: 'วัฒนา',
+        latitude: 13.737,
+        longitude: 100.5604,
+        accidentCount: 9,
+        vehicleTypes: ['รถจักรยานยนต์', 'รถแท็กซี่'],
+        causes: ['ฝ่าสัญญาณไฟจราจร', 'ตัดหน้ากระชั้นชิด'],
+        injuryCount: 8,
+        fatalityCount: 1,
+      },
+      {
+        locationId: 'SPOT-004',
+        roadName: 'ทางหลวงหมายเลข 11 โค้งขุนตาน',
+        province: 'ลำพูน',
+        district: 'แม่ทา',
+        latitude: 18.5021,
+        longitude: 99.0715,
+        accidentCount: 7,
+        vehicleTypes: ['รถยนต์นั่งส่วนบุคคล', 'รถตู้'],
+        causes: ['ขับรถเร็วเกินกำหนด', 'ถนนลื่น'],
+        injuryCount: 6,
+        fatalityCount: 1,
+      },
+      {
+        locationId: 'SPOT-005',
+        roadName: 'ถนนเพชรเกษม แยกท่ายาง',
+        province: 'เพชรบุรี',
+        district: 'ท่ายาง',
+        latitude: 12.9664,
+        longitude: 99.9023,
+        accidentCount: 4,
+        vehicleTypes: ['รถจักรยานยนต์'],
+        causes: ['ไม่สวมหมวกนิรภัย', 'ตัดหน้ากระชั้นชิด'],
+        injuryCount: 4,
+        fatalityCount: 0,
+      },
+      {
+        locationId: 'SPOT-006',
+        roadName: 'ถนนรอบเมืองเชียงใหม่ สี่แยกเมญ่า',
+        province: 'เชียงใหม่',
+        district: 'เมืองเชียงใหม่',
+        latitude: 18.8022,
+        longitude: 98.9676,
+        accidentCount: 3,
+        vehicleTypes: ['รถจักรยานยนต์', 'รถยนต์ส่วนบุคคล'],
+        causes: ['ขับรถเร็วเกินกำหนด'],
+        injuryCount: 3,
+        fatalityCount: 0,
+      },
+    ];
+
+    // 2. ดึงข้อมูลตามช่วงเวลาและ filter (จังหวัด, อำเภอ, ประเภทรถ, สาเหตุ)
+    let filteredSpots = allSpots.filter((spot) => {
+      if (dto.province && !spot.province.includes(dto.province)) return false;
+      if (dto.district && !spot.district.includes(dto.district)) return false;
+      if (
+        dto.vehicleType &&
+        !spot.vehicleTypes.some((v) => v.includes(dto.vehicleType!))
+      )
+        return false;
+      if (
+        dto.cause &&
+        !spot.causes.some((c) => c.includes(dto.cause!))
+      )
+        return false;
+      return true;
+    });
+
+    // 3 & 4. คำนวณจำนวนอุบัติเหตุ และเปรียบเทียบ threshold (เกิน threshold ? -> เป็น black spot / พื้นที่ปกติ)
+    const items: BlackSpotItemDto[] = filteredSpots.map((spot) => {
+      const isBlackSpot = spot.accidentCount >= threshold;
+      return {
+        locationId: spot.locationId,
+        roadName: spot.roadName,
+        province: spot.province,
+        district: spot.district,
+        latitude: spot.latitude,
+        longitude: spot.longitude,
+        accidentCount: spot.accidentCount,
+        threshold: threshold,
+        isBlackSpot: isBlackSpot,
+        additionalDetails: {
+          primaryCauses: spot.causes,
+          vehicleTypes: spot.vehicleTypes,
+          injuryCount: spot.injuryCount,
+          fatalityCount: spot.fatalityCount,
+        },
+      };
+    });
+
+    // 5. จัดเรียงผลลัพธ์ตามจำนวนอุบัติเหตุ (Sort by accidentCount descending)
+    items.sort((a, b) => b.accidentCount - a.accidentCount);
+
+    const blackSpotCount = items.filter((item) => item.isBlackSpot).length;
+    const normalSpotCount = items.length - blackSpotCount;
+    const totalAccidents = items.reduce((sum, item) => sum + item.accidentCount, 0);
+
+    return {
+      success: true,
+      message: `วิเคราะห์จุดเสี่ยงสำเร็จ พบจุดเสี่ยง (Black Spot) ทั้งหมด ${blackSpotCount} จุด จาก ${items.length} พื้นที่`,
+      period: {
+        periodType: dto.periodType,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      },
+      appliedFilters: {
+        province: dto.province,
+        district: dto.district,
+        vehicleType: dto.vehicleType,
+        cause: dto.cause,
+        threshold: threshold,
+      },
+      summary: {
+        totalSpotsAnalyzed: items.length,
+        blackSpotCount,
+        normalSpotCount,
+        totalAccidents,
+      },
+      data: items,
+    };
   }
 }

@@ -199,7 +199,7 @@
     },
     "/accidents/calculate": {
       "post": {
-        "description": "รับข้อมูล เทศกาล, ปี, ช่วงวันที่ (ถ้ามี), และประเภทเคส เพื่อคำนวณยอดสรุปสถิติ",
+        "description": "รับข้อมูล เทศกาล, ปี, ช่วงวันที่ (ถ้ามี), และประเภทเคส เพื่อคำนวณยอดสรุปสถิติจาก Dataset ตามขั้นตอนใน Activity Diagram",
         "operationId": "AccidentsController_calculateStats",
         "parameters": [],
         "requestBody": {
@@ -248,6 +248,43 @@
           "Accident Statistics"
         ]
       }
+    },
+    "/accidents/black-spots/analyze": {
+      "post": {
+        "description": "ระบบวิเคราะห์จุดเสี่ยง: รับช่วงเวลา (วัน, เดือน, ปี หรือ กำหนดเอง), ตัวกรองเพิ่มเติม (จังหวัด, อำเภอ, ประเภทรถ, สาเหตุ) ตรวจสอบความถูกต้อง ดึงข้อมูล รวบรวมและจัดกลุ่มตามพิกัด/ถนน คำนวณจำนวนอุบัติเหตุ เปรียบเทียบ threshold (เป็น black spot หรือ พื้นที่ปกติ) และจัดเรียงผลลัพธ์ตามจำนวนอุบัติเหตุ",
+        "operationId": "AccidentsController_analyzeBlackSpots",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectBlackSpotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "วิเคราะห์และจัดอันดับจุดเสี่ยงสำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackSpotAnalysisResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบช่วงเวลาและเงื่อนไขการค้นหา (Validation Error)"
+          }
+        },
+        "summary": "วิเคราะห์และจัดอันดับจุดเสี่ยง (Black Spot Detection)",
+        "tags": [
+          "Accident Statistics",
+          "Black Spot Detection"
+        ]
+      }
     }
   },
   "info": {
@@ -260,6 +297,10 @@
     {
       "name": "Accident Statistics",
       "description": "คำนวณและดึงสถิติอุบัติเหตุ/บาดเจ็บ/เสียชีวิต"
+    },
+    {
+      "name": "Black Spot Detection",
+      "description": "ระบบวิเคราะห์และจัดอันดับจุดเสี่ยงอุบัติเหตุ"
     },
     {
       "name": "pets",
@@ -549,6 +590,319 @@
           "breakdown",
           "recordCount",
           "summaryMessage"
+        ]
+      },
+      "DetectBlackSpotDto": {
+        "type": "object",
+        "properties": {
+          "periodType": {
+            "type": "string",
+            "description": "เลือกช่วงเวลา (day: วัน, month: เดือน, year: ปี, custom: กำหนดเอง)",
+            "enum": [
+              "day",
+              "month",
+              "year",
+              "custom"
+            ],
+            "example": "custom"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "วันที่เริ่มต้นของช่วงเวลา (รูปแบบ: YYYY-MM-DD)",
+            "example": "2019-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "วันที่สิ้นสุดของช่วงเวลา (รูปแบบ: YYYY-MM-DD)",
+            "example": "2019-12-31"
+          },
+          "province": {
+            "type": "string",
+            "description": "ตัวกรองเพิ่มเติม: จังหวัด",
+            "example": "กรุงเทพมหานคร"
+          },
+          "district": {
+            "type": "string",
+            "description": "ตัวกรองเพิ่มเติม: อำเภอ",
+            "example": "ห้วยขวาง"
+          },
+          "vehicleType": {
+            "type": "string",
+            "description": "ตัวกรองเพิ่มเติม: ประเภทรถ (เช่น รถจักรยานยนต์, รถยนต์นั่งส่วนบุคคล)",
+            "example": "รถจักรยานยนต์"
+          },
+          "cause": {
+            "type": "string",
+            "description": "ตัวกรองเพิ่มเติม: สาเหตุการเกิดอุบัติเหตุ (เช่น ขับรถเร็วเกินกำหนด, เมาสุรา)",
+            "example": "ขับรถเร็วเกินกำหนด"
+          },
+          "threshold": {
+            "type": "number",
+            "description": "ค่า threshold สำหรับเปรียบเทียบเพื่อจัดเป็นจุดเสี่ยง (Black Spot)",
+            "example": 5,
+            "default": 5
+          }
+        },
+        "required": [
+          "periodType",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "BlackSpotAnalysisPeriodDto": {
+        "type": "object",
+        "properties": {
+          "periodType": {
+            "type": "string",
+            "example": "custom",
+            "description": "ประเภทช่วงเวลา"
+          },
+          "startDate": {
+            "type": "string",
+            "example": "2019-01-01",
+            "description": "วันที่เริ่มต้น"
+          },
+          "endDate": {
+            "type": "string",
+            "example": "2019-12-31",
+            "description": "วันที่สิ้นสุด"
+          }
+        },
+        "required": [
+          "periodType",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "BlackSpotAppliedFiltersDto": {
+        "type": "object",
+        "properties": {
+          "province": {
+            "type": "string",
+            "example": "กรุงเทพมหานคร",
+            "description": "จังหวัดที่กรอง"
+          },
+          "district": {
+            "type": "string",
+            "example": "จตุจักร",
+            "description": "อำเภอที่กรอง"
+          },
+          "vehicleType": {
+            "type": "string",
+            "example": "รถจักรยานยนต์",
+            "description": "ประเภทรถที่กรอง"
+          },
+          "cause": {
+            "type": "string",
+            "example": "ขับรถเร็วเกินกำหนด",
+            "description": "สาเหตุที่กรอง"
+          },
+          "threshold": {
+            "type": "number",
+            "example": 5,
+            "description": "ค่า threshold ที่ใช้เปรียบเทียบ"
+          }
+        },
+        "required": [
+          "threshold"
+        ]
+      },
+      "BlackSpotAnalysisSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalSpotsAnalyzed": {
+            "type": "number",
+            "example": 10,
+            "description": "จำนวนจุด/พื้นที่ทั้งหมดที่วิเคราะห์"
+          },
+          "blackSpotCount": {
+            "type": "number",
+            "example": 4,
+            "description": "จำนวนจุดที่เป็นจุดเสี่ยง (Black Spot)"
+          },
+          "normalSpotCount": {
+            "type": "number",
+            "example": 6,
+            "description": "จำนวนจุดที่เป็นพื้นที่ปกติ"
+          },
+          "totalAccidents": {
+            "type": "number",
+            "example": 48,
+            "description": "จำนวนอุบัติเหตุรวมทั้งหมด"
+          }
+        },
+        "required": [
+          "totalSpotsAnalyzed",
+          "blackSpotCount",
+          "normalSpotCount",
+          "totalAccidents"
+        ]
+      },
+      "BlackSpotAdditionalDetailsDto": {
+        "type": "object",
+        "properties": {
+          "primaryCauses": {
+            "example": [
+              "ขับรถเร็วเกินกำหนด",
+              "เมาสุรา"
+            ],
+            "description": "สาเหตุหลักการเกิดอุบัติเหตุ",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "vehicleTypes": {
+            "example": [
+              "รถจักรยานยนต์",
+              "รถยนต์นั่งส่วนบุคคล"
+            ],
+            "description": "ประเภทยานพาหนะที่เกี่ยวข้อง",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "injuryCount": {
+            "type": "number",
+            "example": 12,
+            "description": "จำนวนผู้ได้รับบาดเจ็บ"
+          },
+          "fatalityCount": {
+            "type": "number",
+            "example": 2,
+            "description": "จำนวนผู้เสียชีวิต"
+          }
+        },
+        "required": [
+          "primaryCauses",
+          "vehicleTypes",
+          "injuryCount",
+          "fatalityCount"
+        ]
+      },
+      "BlackSpotItemDto": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "example": "SPOT-001",
+            "description": "รหัสอ้างอิงจุดเกิดอุบัติเหตุ"
+          },
+          "roadName": {
+            "type": "string",
+            "example": "ถนนพหลโยธิน กม. 32",
+            "description": "ชื่อถนน / จุดเกิดเหตุ"
+          },
+          "province": {
+            "type": "string",
+            "example": "กรุงเทพมหานคร",
+            "description": "จังหวัด"
+          },
+          "district": {
+            "type": "string",
+            "example": "จตุจักร",
+            "description": "อำเภอ/เขต"
+          },
+          "latitude": {
+            "type": "number",
+            "example": 13.8124,
+            "description": "พิกัดละติจูด"
+          },
+          "longitude": {
+            "type": "number",
+            "example": 100.5612,
+            "description": "พิกัดลองจิจูด"
+          },
+          "accidentCount": {
+            "type": "number",
+            "example": 15,
+            "description": "จำนวนอุบัติเหตุที่เกิดขึ้น"
+          },
+          "threshold": {
+            "type": "number",
+            "example": 5,
+            "description": "ค่า threshold ที่ใช้เปรียบเทียบ"
+          },
+          "isBlackSpot": {
+            "type": "boolean",
+            "example": true,
+            "description": "สถานะว่าเป็นจุดเสี่ยง (Black Spot) หรือไม่ (เกิน threshold ?)"
+          },
+          "additionalDetails": {
+            "description": "รายละเอียดเพิ่มเติม",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlackSpotAdditionalDetailsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "locationId",
+          "roadName",
+          "province",
+          "district",
+          "latitude",
+          "longitude",
+          "accidentCount",
+          "threshold",
+          "isBlackSpot",
+          "additionalDetails"
+        ]
+      },
+      "BlackSpotAnalysisResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true,
+            "description": "สถานะการประมวลผล"
+          },
+          "message": {
+            "type": "string",
+            "example": "วิเคราะห์จุดเสี่ยงสำเร็จ พบ 4 จุดเสี่ยงจากทั้งหมด 10 พื้นที่",
+            "description": "ข้อความสรุปผลการวิเคราะห์"
+          },
+          "period": {
+            "description": "ช่วงเวลาที่ใช้วิเคราะห์",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlackSpotAnalysisPeriodDto"
+              }
+            ]
+          },
+          "appliedFilters": {
+            "description": "เงื่อนไข filter ที่ใช้",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlackSpotAppliedFiltersDto"
+              }
+            ]
+          },
+          "summary": {
+            "description": "สรุปภาพรวมจุดเสี่ยง",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlackSpotAnalysisSummaryDto"
+              }
+            ]
+          },
+          "data": {
+            "description": "รายการจุดเกิดเหตุ จัดเรียงตามจำนวนอุบัติเหตุจากมากไปน้อย",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlackSpotItemDto"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "period",
+          "appliedFilters",
+          "summary",
+          "data"
         ]
       }
     }

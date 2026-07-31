@@ -1,8 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AccidentsService } from './accidents.service';
 import { AccidentStatsResponseDto } from './dto/accident-stats-response.dto';
 import { CalculateAccidentStatsDto } from './dto/calculate-accident-stats.dto';
+import { DetectBlackSpotDto } from './dto/detect-black-spot.dto';
+import { BlackSpotAnalysisResponseDto } from './dto/black-spot-response.dto';
 
 @ApiTags('Accident Statistics')
 @Controller('accidents')
@@ -38,5 +40,28 @@ export class AccidentsController {
   })
   getAvailableFestivals() {
     return this.accidentsService.getAvailableFestivals();
+  }
+
+  @ApiTags('Black Spot Detection')
+  @Post('black-spots/analyze')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'วิเคราะห์และจัดอันดับจุดเสี่ยง (Black Spot Detection)',
+    description:
+      'ระบบวิเคราะห์จุดเสี่ยง: รับช่วงเวลา (วัน, เดือน, ปี หรือ กำหนดเอง), ตัวกรองเพิ่มเติม (จังหวัด, อำเภอ, ประเภทรถ, สาเหตุ) ตรวจสอบความถูกต้อง ดึงข้อมูล รวบรวมและจัดกลุ่มตามพิกัด/ถนน คำนวณจำนวนอุบัติเหตุ เปรียบเทียบ threshold (เป็น black spot หรือ พื้นที่ปกติ) และจัดเรียงผลลัพธ์ตามจำนวนอุบัติเหตุ',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'วิเคราะห์และจัดอันดับจุดเสี่ยงสำเร็จ',
+    type: BlackSpotAnalysisResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบช่วงเวลาและเงื่อนไขการค้นหา (Validation Error)',
+  })
+  analyzeBlackSpots(
+    @Body() dto: DetectBlackSpotDto,
+  ): BlackSpotAnalysisResponseDto {
+    return this.accidentsService.analyzeBlackSpots(dto);
   }
 }
