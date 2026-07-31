@@ -21,10 +21,16 @@ export class BlackSpotAdditionalDetailsDto {
 }
 
 export class BlackSpotItemDto {
-  @ApiProperty({ example: 'SPOT-001', description: 'รหัสอ้างอิงจุดเกิดอุบัติเหตุ' })
+  @ApiProperty({
+    example: 'SPOT-001',
+    description: 'รหัสอ้างอิงจุดเกิดอุบัติเหตุ',
+  })
   locationId: string;
 
-  @ApiProperty({ example: 'ถนนพหลโยธิน กม. 32', description: 'ชื่อถนน / จุดเกิดเหตุ' })
+  @ApiProperty({
+    example: 'ถนนพหลโยธิน กม. 32',
+    description: 'ชื่อถนน / จุดเกิดเหตุ',
+  })
   roadName: string;
 
   @ApiProperty({ example: 'กรุงเทพมหานคร', description: 'จังหวัด' })
@@ -47,7 +53,8 @@ export class BlackSpotItemDto {
 
   @ApiProperty({
     example: true,
-    description: 'สถานะว่าเป็นจุดเสี่ยง (Black Spot) หรือไม่ (เกิน threshold ?)',
+    description:
+      'สถานะว่าเป็นจุดเสี่ยง (Black Spot) หรือไม่ (เกิน threshold ?)',
   })
   isBlackSpot: boolean;
 
@@ -59,10 +66,16 @@ export class BlackSpotItemDto {
 }
 
 export class BlackSpotAnalysisSummaryDto {
-  @ApiProperty({ example: 10, description: 'จำนวนจุด/พื้นที่ทั้งหมดที่วิเคราะห์' })
+  @ApiProperty({
+    example: 10,
+    description: 'จำนวนจุด/พื้นที่ทั้งหมดที่วิเคราะห์',
+  })
   totalSpotsAnalyzed: number;
 
-  @ApiProperty({ example: 4, description: 'จำนวนจุดที่เป็นจุดเสี่ยง (Black Spot)' })
+  @ApiProperty({
+    example: 4,
+    description: 'จำนวนจุดที่เป็นจุดเสี่ยง (Black Spot)',
+  })
   blackSpotCount: number;
 
   @ApiProperty({ example: 6, description: 'จำนวนจุดที่เป็นพื้นที่ปกติ' })
@@ -84,16 +97,32 @@ export class BlackSpotAnalysisPeriodDto {
 }
 
 export class BlackSpotAppliedFiltersDto {
-  @ApiProperty({ example: 'กรุงเทพมหานคร', required: false, description: 'จังหวัดที่กรอง' })
+  @ApiProperty({
+    example: 'กรุงเทพมหานคร',
+    required: false,
+    description: 'จังหวัดที่กรอง',
+  })
   province?: string;
 
-  @ApiProperty({ example: 'จตุจักร', required: false, description: 'อำเภอที่กรอง' })
+  @ApiProperty({
+    example: 'จตุจักร',
+    required: false,
+    description: 'อำเภอที่กรอง',
+  })
   district?: string;
 
-  @ApiProperty({ example: 'รถจักรยานยนต์', required: false, description: 'ประเภทรถที่กรอง' })
+  @ApiProperty({
+    example: 'รถจักรยานยนต์',
+    required: false,
+    description: 'ประเภทรถที่กรอง',
+  })
   vehicleType?: string;
 
-  @ApiProperty({ example: 'ขับรถเร็วเกินกำหนด', required: false, description: 'สาเหตุที่กรอง' })
+  @ApiProperty({
+    example: 'ขับรถเร็วเกินกำหนด',
+    required: false,
+    description: 'สาเหตุที่กรอง',
+  })
   cause?: string;
 
   @ApiProperty({ example: 5, description: 'ค่า threshold ที่ใช้เปรียบเทียบ' })
@@ -110,13 +139,22 @@ export class BlackSpotAnalysisResponseDto {
   })
   message: string;
 
-  @ApiProperty({ type: BlackSpotAnalysisPeriodDto, description: 'ช่วงเวลาที่ใช้วิเคราะห์' })
+  @ApiProperty({
+    type: BlackSpotAnalysisPeriodDto,
+    description: 'ช่วงเวลาที่ใช้วิเคราะห์',
+  })
   period: BlackSpotAnalysisPeriodDto;
 
-  @ApiProperty({ type: BlackSpotAppliedFiltersDto, description: 'เงื่อนไข filter ที่ใช้' })
+  @ApiProperty({
+    type: BlackSpotAppliedFiltersDto,
+    description: 'เงื่อนไข filter ที่ใช้',
+  })
   appliedFilters: BlackSpotAppliedFiltersDto;
 
-  @ApiProperty({ type: BlackSpotAnalysisSummaryDto, description: 'สรุปภาพรวมจุดเสี่ยง' })
+  @ApiProperty({
+    type: BlackSpotAnalysisSummaryDto,
+    description: 'สรุปภาพรวมจุดเสี่ยง',
+  })
   summary: BlackSpotAnalysisSummaryDto;
 
   @ApiProperty({

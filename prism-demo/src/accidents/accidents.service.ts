@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as XLSX from 'xlsx';
@@ -34,7 +39,9 @@ export class AccidentsService implements OnModuleInit {
       try {
         const raw = fs.readFileSync(summaryJsonPath, 'utf-8');
         this.dataset = JSON.parse(raw);
-        this.logger.log(`โหลดข้อมูลสถิติจาก ${summaryJsonPath} สำเร็จ (${this.dataset.length} รายการสรุป)`);
+        this.logger.log(
+          `โหลดข้อมูลสถิติจาก ${summaryJsonPath} สำเร็จ (${this.dataset.length} รายการสรุป)`,
+        );
         return;
       } catch (err) {
         this.logger.warn(`อ่านไฟล์ summary.json ไม่สำเร็จ: ${err.message}`);
@@ -75,7 +82,11 @@ export class AccidentsService implements OnModuleInit {
         const year = parseInt(dateStr.substring(0, 4), 10) || 2019;
         const province = String(row.prov || row.PROVINCE || 'ไม่ระบุจังหวัด');
         const festival = this.determineFestival(dateStr);
-        const isFatality = row.staer == '3' || row.staer == '4' || row.DIED == 1 || row.died == 1;
+        const isFatality =
+          row.staer == '3' ||
+          row.staer == '4' ||
+          row.DIED == 1 ||
+          row.died == 1;
 
         const key = `${dateStr}_${province}`;
         if (!recordsMap.has(key)) {
@@ -101,14 +112,23 @@ export class AccidentsService implements OnModuleInit {
       }
 
       this.dataset = Array.from(recordsMap.values());
-      this.logger.log(`ประมวลผลไฟล์ Excel สำเร็จ ${this.dataset.length} รายการ`);
+      this.logger.log(
+        `ประมวลผลไฟล์ Excel สำเร็จ ${this.dataset.length} รายการ`,
+      );
 
       // บันทึกเก็บไว้ใน is2019_summary.json เพื่อให้การเปิดใช้งานครั้งต่อไปเร็วทันที
-      const savePath = path.join(process.cwd(), 'Database', 'is2019_summary.json');
+      const savePath = path.join(
+        process.cwd(),
+        'Database',
+        'is2019_summary.json',
+      );
       fs.writeFileSync(savePath, JSON.stringify(this.dataset, null, 2));
       this.logger.log(`บันทึกแคชข้อมูลไว้ที่ ${savePath} เรียบร้อยแล้ว`);
     } catch (error) {
-      this.logger.error(`เกิดข้อผิดพลาดในการประมวลผลไฟล์ Excel: ${error.message}`, error.stack);
+      this.logger.error(
+        `เกิดข้อผิดพลาดในการประมวลผลไฟล์ Excel: ${error.message}`,
+        error.stack,
+      );
       if (this.dataset.length === 0) {
         this.loadFallbackMockData();
       }
@@ -142,16 +162,106 @@ export class AccidentsService implements OnModuleInit {
 
   private loadFallbackMockData() {
     this.dataset = [
-      { id: '1', festival: 'songkran', year: 2019, date: '2019-04-11', province: 'กรุงเทพมหานคร', accidentCount: 35, injuryCount: 38, fatalityCount: 4 },
-      { id: '2', festival: 'songkran', year: 2019, date: '2019-04-12', province: 'เชียงใหม่', accidentCount: 42, injuryCount: 45, fatalityCount: 5 },
-      { id: '3', festival: 'songkran', year: 2019, date: '2019-04-13', province: 'ขอนแก่น', accidentCount: 58, injuryCount: 61, fatalityCount: 8 },
-      { id: '4', festival: 'songkran', year: 2019, date: '2019-04-14', province: 'ภูเก็ต', accidentCount: 50, injuryCount: 52, fatalityCount: 6 },
-      { id: '5', festival: 'songkran', year: 2019, date: '2019-04-15', province: 'ชลบุรี', accidentCount: 45, injuryCount: 48, fatalityCount: 4 },
-      { id: '6', festival: 'songkran', year: 2019, date: '2019-04-16', province: 'สุราษฎร์ธานี', accidentCount: 38, injuryCount: 40, fatalityCount: 3 },
-      { id: '7', festival: 'songkran', year: 2019, date: '2019-04-17', province: 'นครราชสีมา', accidentCount: 30, injuryCount: 32, fatalityCount: 2 },
-      { id: '8', festival: 'new_year', year: 2019, date: '2019-01-01', province: 'กรุงเทพมหานคร', accidentCount: 40, injuryCount: 42, fatalityCount: 4 },
-      { id: '9', festival: 'new_year', year: 2019, date: '2019-01-02', province: 'เชียงใหม่', accidentCount: 48, injuryCount: 50, fatalityCount: 6 },
-      { id: '10', festival: 'loy_krathong', year: 2019, date: '2019-11-11', province: 'สุโขทัย', accidentCount: 18, injuryCount: 20, fatalityCount: 1 },
+      {
+        id: '1',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-11',
+        province: 'กรุงเทพมหานคร',
+        accidentCount: 35,
+        injuryCount: 38,
+        fatalityCount: 4,
+      },
+      {
+        id: '2',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-12',
+        province: 'เชียงใหม่',
+        accidentCount: 42,
+        injuryCount: 45,
+        fatalityCount: 5,
+      },
+      {
+        id: '3',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-13',
+        province: 'ขอนแก่น',
+        accidentCount: 58,
+        injuryCount: 61,
+        fatalityCount: 8,
+      },
+      {
+        id: '4',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-14',
+        province: 'ภูเก็ต',
+        accidentCount: 50,
+        injuryCount: 52,
+        fatalityCount: 6,
+      },
+      {
+        id: '5',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-15',
+        province: 'ชลบุรี',
+        accidentCount: 45,
+        injuryCount: 48,
+        fatalityCount: 4,
+      },
+      {
+        id: '6',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-16',
+        province: 'สุราษฎร์ธานี',
+        accidentCount: 38,
+        injuryCount: 40,
+        fatalityCount: 3,
+      },
+      {
+        id: '7',
+        festival: 'songkran',
+        year: 2019,
+        date: '2019-04-17',
+        province: 'นครราชสีมา',
+        accidentCount: 30,
+        injuryCount: 32,
+        fatalityCount: 2,
+      },
+      {
+        id: '8',
+        festival: 'new_year',
+        year: 2019,
+        date: '2019-01-01',
+        province: 'กรุงเทพมหานคร',
+        accidentCount: 40,
+        injuryCount: 42,
+        fatalityCount: 4,
+      },
+      {
+        id: '9',
+        festival: 'new_year',
+        year: 2019,
+        date: '2019-01-02',
+        province: 'เชียงใหม่',
+        accidentCount: 48,
+        injuryCount: 50,
+        fatalityCount: 6,
+      },
+      {
+        id: '10',
+        festival: 'loy_krathong',
+        year: 2019,
+        date: '2019-11-11',
+        province: 'สุโขทัย',
+        accidentCount: 18,
+        injuryCount: 20,
+        fatalityCount: 1,
+      },
     ];
   }
 
@@ -163,7 +273,7 @@ export class AccidentsService implements OnModuleInit {
       throw new BadRequestException('startDate ต้องไม่มากกว่า endDate');
     }
 
-    let filteredRecords = this.dataset.filter((record) => {
+    const filteredRecords = this.dataset.filter((record) => {
       const matchFestival =
         record.festival.toLowerCase() === normalizedFestival.toLowerCase() ||
         normalizedFestival === 'all';
@@ -244,16 +354,29 @@ export class AccidentsService implements OnModuleInit {
 
   private normalizeFestivalName(name: string): string {
     const trimmed = name.trim().toLowerCase();
-    if (trimmed.includes('สงกรานต์') || trimmed.includes('songkran')) return 'songkran';
-    if (trimmed.includes('ปีใหม่') || trimmed.includes('new_year') || trimmed.includes('newyear')) return 'new_year';
-    if (trimmed.includes('ลอยกระทง') || trimmed.includes('loy_krathong') || trimmed.includes('loykrathong')) return 'loy_krathong';
+    if (trimmed.includes('สงกรานต์') || trimmed.includes('songkran'))
+      return 'songkran';
+    if (
+      trimmed.includes('ปีใหม่') ||
+      trimmed.includes('new_year') ||
+      trimmed.includes('newyear')
+    )
+      return 'new_year';
+    if (
+      trimmed.includes('ลอยกระทง') ||
+      trimmed.includes('loy_krathong') ||
+      trimmed.includes('loykrathong')
+    )
+      return 'loy_krathong';
     return trimmed;
   }
 
   analyzeBlackSpots(dto: DetectBlackSpotDto): BlackSpotAnalysisResponseDto {
     // 1. ตรวจสอบความถูกต้องของข้อมูล (Validation Check)
     if (dto.startDate > dto.endDate) {
-      throw new BadRequestException('วันที่เริ่มต้น (startDate) ต้องไม่มากกว่าวันที่สิ้นสุด (endDate)');
+      throw new BadRequestException(
+        'วันที่เริ่มต้น (startDate) ต้องไม่มากกว่าวันที่สิ้นสุด (endDate)',
+      );
     }
 
     const threshold = dto.threshold ?? 5;
@@ -341,7 +464,7 @@ export class AccidentsService implements OnModuleInit {
     ];
 
     // 2. ดึงข้อมูลตามช่วงเวลาและ filter (จังหวัด, อำเภอ, ประเภทรถ, สาเหตุ)
-    let filteredSpots = allSpots.filter((spot) => {
+    const filteredSpots = allSpots.filter((spot) => {
       if (dto.province && !spot.province.includes(dto.province)) return false;
       if (dto.district && !spot.district.includes(dto.district)) return false;
       if (
@@ -349,10 +472,7 @@ export class AccidentsService implements OnModuleInit {
         !spot.vehicleTypes.some((v) => v.includes(dto.vehicleType!))
       )
         return false;
-      if (
-        dto.cause &&
-        !spot.causes.some((c) => c.includes(dto.cause!))
-      )
+      if (dto.cause && !spot.causes.some((c) => c.includes(dto.cause!)))
         return false;
       return true;
     });
@@ -384,7 +504,10 @@ export class AccidentsService implements OnModuleInit {
 
     const blackSpotCount = items.filter((item) => item.isBlackSpot).length;
     const normalSpotCount = items.length - blackSpotCount;
-    const totalAccidents = items.reduce((sum, item) => sum + item.accidentCount, 0);
+    const totalAccidents = items.reduce(
+      (sum, item) => sum + item.accidentCount,
+      0,
+    );
 
     return {
       success: true,

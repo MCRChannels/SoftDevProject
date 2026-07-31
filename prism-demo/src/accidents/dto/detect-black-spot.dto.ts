@@ -19,7 +19,8 @@ export enum PeriodType {
 
 export class DetectBlackSpotDto {
   @ApiProperty({
-    description: 'เลือกช่วงเวลา (day: วัน, month: เดือน, year: ปี, custom: กำหนดเอง)',
+    description:
+      'เลือกช่วงเวลา (day: วัน, month: เดือน, year: ปี, custom: กำหนดเอง)',
     enum: PeriodType,
     example: PeriodType.CUSTOM,
   })
@@ -70,7 +71,8 @@ export class DetectBlackSpotDto {
   district?: string;
 
   @ApiProperty({
-    description: 'ตัวกรองเพิ่มเติม: ประเภทรถ (เช่น รถจักรยานยนต์, รถยนต์นั่งส่วนบุคคล)',
+    description:
+      'ตัวกรองเพิ่มเติม: ประเภทรถ (เช่น รถจักรยานยนต์, รถยนต์นั่งส่วนบุคคล)',
     example: 'รถจักรยานยนต์',
     required: false,
   })
@@ -79,7 +81,8 @@ export class DetectBlackSpotDto {
   vehicleType?: string;
 
   @ApiProperty({
-    description: 'ตัวกรองเพิ่มเติม: สาเหตุการเกิดอุบัติเหตุ (เช่น ขับรถเร็วเกินกำหนด, เมาสุรา)',
+    description:
+      'ตัวกรองเพิ่มเติม: สาเหตุการเกิดอุบัติเหตุ (เช่น ขับรถเร็วเกินกำหนด, เมาสุรา)',
     example: 'ขับรถเร็วเกินกำหนด',
     required: false,
   })
@@ -88,7 +91,8 @@ export class DetectBlackSpotDto {
   cause?: string;
 
   @ApiProperty({
-    description: 'ค่า threshold สำหรับเปรียบเทียบเพื่อจัดเป็นจุดเสี่ยง (Black Spot)',
+    description:
+      'ค่า threshold สำหรับเปรียบเทียบเพื่อจัดเป็นจุดเสี่ยง (Black Spot)',
     example: 5,
     default: 5,
     required: false,

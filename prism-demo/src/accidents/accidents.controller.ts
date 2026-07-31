@@ -1,4 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AccidentsService } from './accidents.service';
 import { AccidentStatsResponseDto } from './dto/accident-stats-response.dto';
@@ -57,7 +64,8 @@ export class AccidentsController {
   })
   @ApiResponse({
     status: 400,
-    description: 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบช่วงเวลาและเงื่อนไขการค้นหา (Validation Error)',
+    description:
+      'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบช่วงเวลาและเงื่อนไขการค้นหา (Validation Error)',
   })
   analyzeBlackSpots(
     @Body() dto: DetectBlackSpotDto,

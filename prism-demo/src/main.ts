@@ -24,8 +24,14 @@ async function bootstrap() {
       'NestJS API คำนวณสถิติการเกิดอุบัติเหตุตามเทศกาล อ้างอิงจาก Database/is2019.xlsx',
     )
     .setVersion('1.0')
-    .addTag('Accident Statistics', 'คำนวณและดึงสถิติอุบัติเหตุ/บาดเจ็บ/เสียชีวิต')
-    .addTag('Black Spot Detection', 'ระบบวิเคราะห์และจัดอันดับจุดเสี่ยงอุบัติเหตุ')
+    .addTag(
+      'Accident Statistics',
+      'คำนวณและดึงสถิติอุบัติเหตุ/บาดเจ็บ/เสียชีวิต',
+    )
+    .addTag(
+      'Black Spot Detection',
+      'ระบบวิเคราะห์และจัดอันดับจุดเสี่ยงอุบัติเหตุ',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
@@ -40,6 +46,8 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   console.log(`🚀 Application is running on: http://localhost:${port}`);
-  console.log(`📚 Swagger UI Documentation is available at: http://localhost:${port}/docs`);
+  console.log(
+    `📚 Swagger UI Documentation is available at: http://localhost:${port}/docs`,
+  );
 }
 void bootstrap();

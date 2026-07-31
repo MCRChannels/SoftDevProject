@@ -15,7 +15,10 @@ export enum FestivalType {
 }
 
 export class AccidentRecord {
-  @ApiProperty({ example: 'REC-001', description: 'Unique identifier for record' })
+  @ApiProperty({
+    example: 'REC-001',
+    description: 'Unique identifier for record',
+  })
   id: string;
 
   @ApiProperty({ enum: FestivalType, example: FestivalType.SONGKRAN })
@@ -24,7 +27,10 @@ export class AccidentRecord {
   @ApiProperty({ example: 2025, description: 'Year of the record' })
   year: number;
 
-  @ApiProperty({ example: '2025-04-13', description: 'Date of incident (YYYY-MM-DD)' })
+  @ApiProperty({
+    example: '2025-04-13',
+    description: 'Date of incident (YYYY-MM-DD)',
+  })
   date: string;
 
   @ApiProperty({ example: 'Bangkok', description: 'Province or location' })
