@@ -3,7 +3,7 @@
   "paths": {
     "/accidents/calculate": {
       "post": {
-        "description": "รับข้อมูล เทศกาล, ปี, ช่วงวันที่ (ถ้ามี), และประเภทเคส เพื่อคำนวณยอดสรุปสถิติจาก Dataset ตามขั้นตอนใน Activity Diagram",
+        "description": "รับข้อมูล เทศกาล, ปี, ช่วงวันที่ (ถ้ามี), และประเภทเคส เพื่อคำนวณยอดสรุปสถิติจาก Dataset",
         "operationId": "AccidentsController_calculateStats",
         "parameters": [],
         "requestBody": {
